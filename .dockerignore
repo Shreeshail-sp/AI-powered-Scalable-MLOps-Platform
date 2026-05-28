@@ -1,0 +1,50 @@
+# Don't ship Git stuff into images
+.git
+.gitignore
+.github
+
+# Don't ship local Python/venv junk
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+.venv
+venv
+env
+
+# Don't ship test/dev files into prod images
+tests/
+*.test.py
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov/
+
+# Don't ship infrastructure code
+infra/
+k8s/
+docs/
+scripts/
+.terraform/
+*.tfstate*
+
+# Don't ship IDE / OS files
+.vscode
+.idea
+*.swp
+.DS_Store
+Thumbs.db
+
+# Don't ship logs / temp files
+*.log
+logs/
+tmp/
+.cache
+
+# Don't ship the README + license (not needed at runtime)
+README.md
+LICENSE
+docker-compose.yml
+Makefile

@@ -1,0 +1,29 @@
+# Runs from inside ml_service/, so paths are relative to that.
+
+# Test/dev junk
+__pycache__
+*.pyc
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+
+# Don't ship tests into the prod image.
+tests/
+
+# Don't ship pre-existing model artefacts — we re-train inside the build for
+# reproducibility (and to ensure the image works without a manual step).
+models/*.joblib
+
+# Don't ship dev deps.
+requirements-dev.txt
+
+# Don't ship pyproject.toml — only used for ruff/pytest config.
+pyproject.toml
+
+# Editor
+.vscode
+.idea
+*.swp
+.DS_Store

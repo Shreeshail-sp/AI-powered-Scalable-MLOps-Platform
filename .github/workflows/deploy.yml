@@ -1,0 +1,107 @@
+name: Deploy to Kubernetes
+
+# Runs after a release tag is pushed (or manually). Deploys to dev by default.
+# For staging/prod, use the workflow_dispatch input.
+#
+# Requires repo secrets:
+#   KUBE_CONFIG          — base64-encoded kubeconfig with cluster credentials
+#   AWS_OIDC_ROLE_ARN    — only if using EKS (uncomment below)
+#
+# Skipped automatically if KUBE_CONFIG is not set, so the workflow doesn't
+# fail loudly until you have a cluster ready.
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment"
+        type: choice
+        required: true
+        default: dev
+        options: [dev, staging, prod]
+      image_tag:
+        description: "Image tag to deploy (e.g. v1.0.0 or sha-abc1234)"
+        type: string
+        required: true
+        default: latest
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy ${{ github.event.inputs.environment || 'dev' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment || 'dev' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Skip if cluster credentials not configured
+        id: gate
+        run: |
+          if [ -z "${{ secrets.KUBE_CONFIG }}" ]; then
+            echo "::notice::KUBE_CONFIG secret is not set. Skipping deploy."
+            echo "skip=true" >> $GITHUB_OUTPUT
+          else
+            echo "skip=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Setup kubectl
+        if: steps.gate.outputs.skip == 'false'
+        uses: azure/setup-kubectl@v4
+        with:
+          version: latest
+
+      - name: Configure kubeconfig
+        if: steps.gate.outputs.skip == 'false'
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > $HOME/.kube/config
+          chmod 600 $HOME/.kube/config
+          kubectl cluster-info
+
+      - name: Patch image tag
+        if: steps.gate.outputs.skip == 'false'
+        env:
+          IMAGE_TAG: ${{ github.event.inputs.image_tag || github.ref_name }}
+          ENV: ${{ github.event.inputs.environment || 'dev' }}
+        run: |
+          cd k8s/overlays/$ENV
+          kubectl kustomize . | sed "s/:\\(latest\\|dev\\|staging\\|prod\\)/:$IMAGE_TAG/g" > /tmp/manifests.yaml
+          echo "--- Manifests preview ---"
+          head -80 /tmp/manifests.yaml
+
+      - name: Apply manifests
+        if: steps.gate.outputs.skip == 'false'
+        run: kubectl apply -f /tmp/manifests.yaml
+
+      - name: Wait for rollout
+        if: steps.gate.outputs.skip == 'false'
+        env:
+          ENV: ${{ github.event.inputs.environment || 'dev' }}
+        run: |
+          kubectl -n mlops-$ENV rollout status deployment/${ENV}-ml-service --timeout=5m
+
+      - name: Smoke test
+        if: steps.gate.outputs.skip == 'false'
+        env:
+          ENV: ${{ github.event.inputs.environment || 'dev' }}
+        run: |
+          # Port-forward and curl /healthz from inside the runner.
+          kubectl -n mlops-$ENV port-forward svc/${ENV}-ml-service 8080:80 &
+          PF_PID=$!
+          sleep 5
+          curl -fsS http://localhost:8080/healthz
+          kill $PF_PID || true
+
+      - name: Rollback on failure
+        if: failure() && steps.gate.outputs.skip == 'false'
+        env:
+          ENV: ${{ github.event.inputs.environment || 'dev' }}
+        run: |
+          echo "::warning::Deploy failed. Rolling back."
+          kubectl -n mlops-$ENV rollout undo deployment/${ENV}-ml-service

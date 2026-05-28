@@ -1,0 +1,28 @@
+# Tells the Prometheus Operator to scrape the ML service's /metrics endpoint.
+#
+# Apply AFTER kube-prometheus-stack is installed (the ServiceMonitor CRD
+# comes with that chart).
+
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: ml-service
+  namespace: mlops
+  labels:
+    app: ml-service
+    release: monitoring   # must match the Helm release name
+spec:
+  selector:
+    matchLabels:
+      app: ml-service
+  namespaceSelector:
+    matchNames:
+      - mlops
+      - mlops-dev
+      - mlops-staging
+      - mlops-prod
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      scrapeTimeout: 10s

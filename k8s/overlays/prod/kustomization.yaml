@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: mlops-prod
+
+resources:
+  - ../../base
+
+namePrefix: prod-
+
+commonLabels:
+  environment: prod
+
+# Production image will come from ECR (set this when you provision Terraform).
+images:
+  - name: IMAGE_PLACEHOLDER
+    newName: ghcr.io/shreeshail-sp/mlops-platform-ml-service
+    newTag: prod
+    # When ECR is ready, switch to:
+    # newName: <account-id>.dkr.ecr.<region>.amazonaws.com/mlops-platform-ml-service
+
+patches:
+  # Larger HPA range for prod.
+  - target:
+      kind: HorizontalPodAutoscaler
+      name: ml-service
+    patch: |-
+      - op: replace
+        path: /spec/minReplicas
+        value: 3
+      - op: replace
+        path: /spec/maxReplicas
+        value: 20
+  # Tighter resource limits for prod.
+  - target:
+      kind: Deployment
+      name: ml-service
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: "200m"
+            memory: "256Mi"
+          limits:
+            cpu: "1000m"
+            memory: "1Gi"

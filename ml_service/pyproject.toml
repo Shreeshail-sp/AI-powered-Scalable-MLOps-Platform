@@ -1,0 +1,35 @@
+[project]
+name = "mlops-ml-service"
+version = "1.0.0"
+description = "FastAPI ML service for the AI-powered Scalable MLOps Platform"
+authors = [{ name = "Shreeshail Padadali" }]
+requires-python = ">=3.10"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+exclude = ["models", "data", ".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "SIM",  # flake8-simplify
+]
+ignore = [
+    "E501",  # line too long — we have line-length set anyway
+    "B008",  # function calls in argument defaults (FastAPI uses them everywhere)
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q --strict-markers --cov=app --cov-report=term-missing"
+testpaths = ["tests"]
+pythonpath = ["."]

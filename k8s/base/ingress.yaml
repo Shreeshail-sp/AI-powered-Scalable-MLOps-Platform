@@ -1,0 +1,33 @@
+# NOTE: Ingress assumes you have an ingress controller installed
+# (e.g. nginx-ingress on AWS, GKE built-in on GCP). Comment this file out
+# in `kustomization.yaml` if you only need ClusterIP access via port-forward.
+
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ml-service
+  namespace: mlops
+  annotations:
+    # nginx-ingress
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+    # AWS ALB (uncomment if using ALB instead of nginx)
+    # alb.ingress.kubernetes.io/scheme: internet-facing
+    # alb.ingress.kubernetes.io/target-type: ip
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: api.mlops.example.com  # patched per environment
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: ml-service
+                port:
+                  number: 80
+  tls:
+    - hosts:
+        - api.mlops.example.com
+      secretName: ml-service-tls
