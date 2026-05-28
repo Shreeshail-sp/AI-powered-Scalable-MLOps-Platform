@@ -1,0 +1,49 @@
+# Local development stack.
+#
+# - In Phase 1, this only runs the ML service.
+# - In Phase 2, prometheus + grafana services will be added here so you can
+#   exercise the full monitoring loop locally before deploying to k8s.
+#
+# Start:  make compose-up   (or: docker compose up --build -d)
+# Stop:   make compose-down
+
+services:
+  ml-service:
+    build:
+      context: ./ml_service
+      dockerfile: Dockerfile
+    image: mlops-platform/ml-service:local
+    container_name: ml-service
+    ports:
+      - "8000:8000"
+    environment:
+      LOG_LEVEL: INFO
+      MODEL_PATH: /app/models/iris.joblib
+      MODEL_VERSION: "1.0.0"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/healthz').read()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+    restart: unless-stopped
+
+  # ---- PHASE 2 — uncomment when you wire up monitoring ----------------------
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   container_name: prometheus
+  #   ports: ["9090:9090"]
+  #   volumes:
+  #     - ./k8s/monitoring/prometheus.local.yml:/etc/prometheus/prometheus.yml:ro
+  #
+  # grafana:
+  #   image: grafana/grafana:latest
+  #   container_name: grafana
+  #   ports: ["3000:3000"]
+  #   environment:
+  #     GF_SECURITY_ADMIN_PASSWORD: admin
+  #   depends_on: [prometheus]
+
+networks:
+  default:
+    name: mlops-network

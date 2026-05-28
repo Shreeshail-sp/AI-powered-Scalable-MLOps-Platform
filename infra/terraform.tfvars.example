@@ -1,0 +1,21 @@
+# Copy this file to terraform.tfvars and fill in the values for your account.
+# terraform.tfvars is git-ignored so secrets/config never accidentally land in git.
+
+project_name = "mlops-platform"
+environment  = "dev"
+aws_region   = "us-east-1"
+
+# Networking
+vpc_cidr             = "10.0.0.0/16"
+azs                  = ["us-east-1a", "us-east-1b"]
+private_subnet_cidrs = ["10.0.10.0/24", "10.0.11.0/24"]
+public_subnet_cidrs  = ["10.0.20.0/24", "10.0.21.0/24"]
+
+# Toggle EKS provisioning. Costs ~$0.10/hr, so keep this false until you're
+# actively demoing.
+enable_eks                = false
+eks_cluster_version       = "1.30"
+eks_node_instance_types   = ["t3.small"]
+eks_node_desired_size     = 2
+eks_node_min_size         = 1
+eks_node_max_size         = 4

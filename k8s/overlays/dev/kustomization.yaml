@@ -1,0 +1,35 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: mlops-dev
+
+resources:
+  - ../../base
+
+namePrefix: dev-
+
+commonLabels:
+  environment: dev
+
+# Override image tag for dev.
+images:
+  - name: IMAGE_PLACEHOLDER
+    newName: ghcr.io/shreeshail-sp/mlops-platform-ml-service
+    newTag: dev
+
+# Patch: only 1 replica in dev, debug logging.
+patches:
+  - target:
+      kind: Deployment
+      name: ml-service
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 1
+  - target:
+      kind: ConfigMap
+      name: ml-service-config
+    patch: |-
+      - op: replace
+        path: /data/LOG_LEVEL
+        value: DEBUG

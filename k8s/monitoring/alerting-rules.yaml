@@ -1,0 +1,98 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ml-service-alerts
+  namespace: mlops
+  labels:
+    app: ml-service
+    release: monitoring
+spec:
+  groups:
+    - name: ml-service.rules
+      interval: 30s
+      rules:
+        # ---------- Availability ------------------------------------------- #
+        - alert: MLServiceDown
+          expr: |
+            sum(up{job="ml-service"}) == 0
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: "ML service has 0 healthy pods"
+            description: |
+              No ml-service pods have responded to Prometheus scrapes for 2 minutes.
+              This means the API is fully unavailable.
+            runbook_url: "https://github.com/Shreeshail-sp/AI-powered-Scalable-MLOps-Platform/blob/main/docs/runbooks/service-down.md"
+
+        - alert: MLServiceLowReplicas
+          expr: |
+            kube_deployment_status_replicas_available{deployment=~".*ml-service"} <
+            kube_deployment_spec_replicas{deployment=~".*ml-service"}
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Fewer ml-service replicas available than desired"
+            description: |
+              {{ $labels.deployment }} has fewer healthy replicas than
+              specified. HPA may be busy, or pods are crashing.
+
+        # ---------- Errors ------------------------------------------------- #
+        - alert: MLServiceHighErrorRate
+          expr: |
+            (
+              sum(rate(http_requests_total{job="ml-service",status=~"5.."}[5m]))
+              /
+              sum(rate(http_requests_total{job="ml-service"}[5m]))
+            ) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: ">5% 5xx error rate on ml-service"
+            description: |
+              5xx error rate has been above 5% for 5 minutes.
+              Check recent deploys and pod logs.
+
+        # ---------- Latency ------------------------------------------------ #
+        - alert: MLServiceHighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{job="ml-service"}[5m]))
+            ) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "p95 latency > 500 ms"
+            description: |
+              p95 latency on ml-service is above 500 ms for 5 minutes.
+              Consider scaling out (HPA may need a higher max).
+
+        # ---------- Resource pressure ------------------------------------- #
+        - alert: MLServiceCPUHigh
+          expr: |
+            avg by (pod) (
+              rate(container_cpu_usage_seconds_total{namespace=~"mlops.*", pod=~".*ml-service.*"}[5m])
+            ) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ml-service CPU >80% for 10m"
+            description: "{{ $labels.pod }} is sustained above 80% CPU."
+
+        - alert: MLServiceMemoryHigh
+          expr: |
+            avg by (pod) (
+              container_memory_working_set_bytes{namespace=~"mlops.*", pod=~".*ml-service.*"}
+              /
+              container_spec_memory_limit_bytes{namespace=~"mlops.*", pod=~".*ml-service.*"}
+            ) > 0.85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "ml-service memory >85% of limit"
+            description: "{{ $labels.pod }} is approaching its memory limit."
