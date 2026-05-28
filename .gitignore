@@ -1,0 +1,113 @@
+# ============================================================================
+# Python
+# ============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual envs
+venv/
+env/
+.venv/
+ENV/
+.env
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+.hypothesis/
+
+# Linting / type checking
+.ruff_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Jupyter
+.ipynb_checkpoints/
+
+# ============================================================================
+# Models & data (never commit large artifacts)
+# ============================================================================
+ml_service/models/*.joblib
+ml_service/models/*.pkl
+ml_service/models/*.bin
+ml_service/data/raw/
+ml_service/data/processed/
+mlruns/
+
+# ============================================================================
+# Terraform
+# ============================================================================
+infra/.terraform/
+infra/.terraform.lock.hcl
+infra/*.tfstate
+infra/*.tfstate.*
+infra/*.tfvars
+!infra/terraform.tfvars.example
+infra/crash.log
+infra/crash.*.log
+infra/.terraformrc
+infra/terraform.rc
+infra/override.tf
+infra/override.tf.json
+infra/*_override.tf
+infra/*_override.tf.json
+
+# ============================================================================
+# Kubernetes
+# ============================================================================
+k8s/**/secret.yaml
+k8s/**/*.local.yaml
+kubeconfig
+*.kubeconfig
+
+# ============================================================================
+# Docker
+# ============================================================================
+.docker/
+
+# ============================================================================
+# Logs
+# ============================================================================
+*.log
+logs/
+
+# ============================================================================
+# OS / misc
+# ============================================================================
+.cache/
+tmp/
